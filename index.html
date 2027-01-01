@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAP AVENIR — Plateforme d'orientation scolaire et de développement des compétences</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts : Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Icônes Lucide via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bordeaux: {
+              DEFAULT: '#5C1F33',
+              dark: '#421423',
+              light: '#782C45',
+              soft: '#F5ECF0'
+            },
+            gold: {
+              DEFAULT: '#C6A15B',
+              dark: '#A8843F',
+              light: '#DEC288',
+              soft: '#FBF6EC'
+            },
+            forest: {
+              DEFAULT: '#1F4D3F',
+              dark: '#16382E',
+              light: '#2D6A57',
+              soft: '#EAF3F0'
+            },
+            cream: {
+              DEFAULT: '#FAF6F0',
+              dark: '#F2EBE0',
+              border: '#E4DAC9'
+            },
+            ink: '#1F1B18'
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['"Playfair Display"', 'Georgia', 'serif']
+          },
+          boxShadow: {
+            soft: '0 6px 24px -4px rgba(31, 27, 24, 0.06)',
+            card: '0 2px 12px rgba(92, 31, 51, 0.05)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      background-color: #FAF6F0;
+      color: #1F1B18;
+      font-family: 'Inter', sans-serif;
+      scroll-behavior: smooth;
+    }
+
+    /* Barres de défilement discrètes */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #FAF6F0; }
+    ::-webkit-scrollbar-thumb { background: #C6A15B; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #A8843F; }
+
+    /* Animation d'apparition fluide */
+    .fade-in {
+      animation: fadeIn 0.28s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Curseurs personnalisés */
+    input[type="range"].cap-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #E4DAC9;
+      outline: none;
+    }
+    input[type="range"].cap-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #5C1F33;
+      border: 2px solid #FFFFFF;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+    input[type="range"].cap-range::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #5C1F33;
+      border: 2px solid #FFFFFF;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-cream text-ink antialiased overflow-x-hidden">
+
+  <!-- Conteneur de notifications (remplace alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Voile mobile pour le menu latéral -->
+  <div id="mobile-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-ink/40 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+
+  <!-- Modale de fiche détaillée d'une école -->
+  <div id="school-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/50 backdrop-blur-sm">
+    <div id="school-modal-content" class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-cream-border fade-in">
+      <!-- Rempli dynamiquement -->
+    </div>
+  </div>
+
+  <div class="min-h-screen flex">
+    <!-- ==================== BARRE LATÉRALE ==================== -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-bordeaux text-white flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 shadow-xl lg:shadow-none">
+      <!-- Logo & Titre -->
+      <div class="p-6 border-b border-white/10 flex items-center justify-between">
+        <button onclick="navigateTo('dashboard')" class="flex items-center gap-3 text-left">
+          <svg width="40" height="40" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+            <path d="M 76 26 A 38 38 0 1 0 76 74" stroke="#FAF6F0" stroke-width="5.5" opacity="0.95"/>
+            <path d="M 32 72 L 54 24 L 76 72" stroke="#DEC288" stroke-width="6.5" stroke-linejoin="miter"/>
+          </svg>
+          <div>
+            <div class="font-serif text-xl font-bold tracking-wide leading-none text-white">CAP AVENIR</div>
+            <div class="text-[10px] uppercase tracking-[0.18em] text-gold-light mt-1">Orientation &bull; Maroc</div>
+          </div>
+        </button>
+        <button onclick="toggleSidebar(false)" class="lg:hidden p-2 rounded-xl hover:bg-white/10 text-white/80" aria-label="Fermer le menu">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Navigation principale -->
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+        <!-- Généré par JavaScript -->
+      </nav>
+
+      <!-- Carte élève neutre en bas du menu -->
+      <div class="p-4 border-t border-white/10 bg-bordeaux-dark/60">
+        <div class="flex items-center gap-3">
+          <div id="sidebar-avatar" class="w-10 h-10 rounded-full bg-gold text-bordeaux-dark font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
+            EL
+          </div>
+          <div class="min-w-0">
+            <div id="sidebar-name" class="text-sm font-semibold truncate text-white">Espace élève</div>
+            <div id="sidebar-sub" class="text-xs text-white/70 truncate">Orientation &amp; Compétences</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== CONTENU PRINCIPAL ==================== -->
+    <div class="flex-1 lg:pl-72 flex flex-col min-h-screen w-full">
+      <!-- En-tête fixe -->
+      <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-cream-border px-4 sm:px-8 py-4 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2.5 rounded-xl border border-cream-border bg-cream/60 hover:bg-cream text-bordeaux shrink-0" aria-label="Ouvrir le menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 id="page-title" class="font-serif text-xl sm:text-2xl font-bold text-bordeaux truncate">Tableau de bord</h1>
+            <p class="text-xs text-ink/60 hidden sm:block">Mieux se connaître. Explorer les formations. Construire son avenir.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button onclick="navigateTo('comparator')" class="hidden sm:flex items-center gap-1.5 bg-gold-soft hover:bg-gold/25 text-gold-dark border border-gold/30 text-xs font-semibold px-3.5 py-2 rounded-full transition">
+            <i data-lucide="columns-3" class="w-3.5 h-3.5"></i>
+            <span>Comparateur (<span id="header-compare-count">0</span>/3)</span>
+          </button>
+          <div id="header-badge" class="hidden md:flex items-center gap-2 bg-forest-soft px-3.5 py-2 rounded-full border border-forest/15 text-xs font-semibold text-forest">
+            <span class="w-2 h-2 rounded-full bg-forest"></span>
+            <span>Espace élève</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Zone d'affichage dynamique des rubriques -->
+      <main id="app-main" class="flex-1 px-4 sm:px-8 py-6 max-w-7xl w-full mx-auto">
+        <!-- Rempli dynamiquement par JavaScript -->
+      </main>
+
+      <!-- Pied de page discret -->
+      <footer class="border-t border-cream-border bg-white/70 px-4 sm:px-8 py-4 text-xs text-ink/60">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+          <span><strong class="text-bordeaux">CAP AVENIR</strong> — Plateforme d'orientation scolaire et de développement des compétences au Maroc.</span>
+          <span class="flex items-center gap-1.5 text-forest font-medium">
+            <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i>
+            Sauvegarde locale automatique sur cet appareil
+          </span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ==================== LOGIQUE APPLICATIVE ==================== -->
+  <script>
+    // =========================================================================
+    // 1. DONNÉES DE RÉFÉRENCE : NAVIGATION, RIASEC, ÉCOLES AU MAROC
+    // =========================================================================
+    const STORAGE_KEY = 'cap_avenir_state_v2';
+
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Tableau de bord', icon: 'layout-dashboard' },
+      { id: 'profile', label: 'Mon profil', icon: 'user' },
+      { id: 'swot', label: 'Mon analyse SWOT', icon: 'grid-2x2' },
+      { id: 'riasec', label: 'Test RIASEC', icon: 'compass' },
+      { id: 'smart', label: 'Objectifs SMART', icon: 'target' },
+      { id: 'passport', label: 'Passeport de compétences', icon: 'award' },
+      { id: 'schools', label: 'Écoles & Formations', icon: 'graduation-cap', showCount: true },
+      { id: 'comparator', label: 'Comparateur d’écoles', icon: 'columns-3', showCompare: true }
+    ];
+
+    const RIASEC_PROFILES = {
+      R: {
+        label: 'Réaliste',
+        color: '#1F4D3F',
+        desc: 'Tu apprécies les activités concrètes, techniques, manuelles ou de terrain où l’on voit rapidement le résultat de ses actions.',
+        tracks: ['Ingénierie & Sciences', 'Architecture & Agronomie', 'Formation professionnelle'],
+        schools: ['ensa', 'ensam', 'ehtp', 'ofppt', 'iav']
+      },
+      I: {
+        label: 'Investigateur',
+        color: '#5C1F33',
+        desc: 'Tu aimes analyser, comprendre le pourquoi des choses, résoudre des problèmes complexes et approfondir tes connaissances scientifiques.',
+        tracks: ['Ingénierie & Sciences', 'Santé', 'Architecture & Agronomie'],
+        schools: ['cpge', 'emi', 'ensias', 'fmp', 'fst']
+      },
+      A: {
+        label: 'Artistique',
+        color: '#A8843F',
+        desc: 'Tu valorises la créativité, l’expression personnelle, l’imagination et les environnements qui laissent place à l’originalité.',
+        tracks: ['Architecture & Agronomie', 'Droit, Éducation & Social'],
+        schools: ['ena', 'isic', 'ofppt']
+      },
+      S: {
+        label: 'Social',
+        color: '#2D6A57',
+        desc: 'Tu es animé(e) par l’écoute, l’entraide, la transmission et le travail en équipe au service des autres.',
+        tracks: ['Santé', 'Droit, Éducation & Social'],
+        schools: ['fmp', 'ispits', 'ens', 'inas', 'isic']
+      },
+      E: {
+        label: 'Entreprenant',
+        color: '#782C45',
+        desc: 'Tu aimes prendre des initiatives, convaincre, diriger des projets, négocier et relever des défis collectifs.',
+        tracks: ['Commerce & Gestion', 'Droit, Éducation & Social'],
+        schools: ['encg', 'iscae', 'fsjes', 'isic']
+      },
+      C: {
+        label: 'Conventionnel',
+        color: '#421423',
+        desc: 'Tu es organisé(e), rigoureux(se) et à l’aise avec les méthodes structurées, les chiffres, la gestion et la planification.',
+        tracks: ['Commerce & Gestion', 'Formation professionnelle'],
+        schools: ['encg', 'iscae', 'est', 'fsjes', 'ofppt']
+      }
+    };
+
+    const RIASEC_QUESTIONS = [
+      { id: 'q1', type: 'R', text: 'Réparer, construire ou manipuler des objets et des systèmes techniques.' },
+      { id: 'q2', type: 'I', text: 'Résoudre des énigmes logiques ou des problèmes de mathématiques et de sciences.' },
+      { id: 'q3', type: 'A', text: 'Imaginer un projet visuel, un texte, un design ou une présentation originale.' },
+      { id: 'q4', type: 'S', text: 'Expliquer un cours à un camarade ou aider quelqu’un à résoudre une difficulté.' },
+      { id: 'q5', type: 'E', text: 'Prendre la parole pour convaincre un groupe et défendre une idée.' },
+      { id: 'q6', type: 'C', text: 'Classer, organiser un emploi du temps ou vérifier des chiffres avec précision.' },
+      { id: 'q7', type: 'R', text: 'Travailler sur le terrain, en laboratoire ou sur un projet concret.' },
+      { id: 'q8', type: 'I', text: 'Faire des recherches approfondies pour comprendre comment fonctionne un phénomène.' },
+      { id: 'q9', type: 'A', text: 'Concevoir des plans, des maquettes ou des contenus créatifs.' },
+      { id: 'q10', type: 'S', text: 'Participer à une action solidaire, éducative ou médicale au service du public.' },
+      { id: 'q11', type: 'E', text: 'Coordonner une équipe autour d’un projet scolaire ou associatif.' },
+      { id: 'q12', type: 'C', text: 'Suivre une procédure claire pour mener un dossier jusqu’au bout sans erreur.' },
+      { id: 'q13', type: 'R', text: 'Utiliser des machines, des outils informatiques ou des équipements spécialisés.' },
+      { id: 'q14', type: 'I', text: 'Analyser des données ou des expériences pour en tirer des conclusions.' },
+      { id: 'q15', type: 'A', text: 'Exprimer des émotions ou des idées à travers la communication et la culture.' },
+      { id: 'q16', type: 'S', text: 'Écouter attentivement les autres et faciliter le dialogue dans un groupe.' },
+      { id: 'q17', type: 'E', text: 'Imaginer une activité ou une petite entreprise et la mettre en place.' },
+      { id: 'q18', type: 'C', text: 'Gérer un budget simple et respecter strictement des délais fixés.' }
+    ];
+
+    const SCHOOLS = [
+      // Commerce & Gestion
+      {
+        id: 'encg',
+        sigle: 'ENCG',
+        name: 'Écoles Nationales de Commerce et de Gestion',
+        domain: 'Commerce & Gestion',
+        type: 'Public',
+        duration: '5 ans (Bac+5)',
+        access: 'Concours national (TAFEM) après présélection sur dossier',
+        bacAccepted: ['Sciences Éco & Gestion', 'Sciences Maths', 'Sciences Physiques', 'SVT'],
+        cost: 'Gratuit (établissement public, bourse possible)',
+        cities: 'Settat, Tanger, Agadir, Marrakech, Kénitra, Oujda, Fès, El Jadida, Béni Mellal, Dakhla, Casablanca',
+        description: 'Réseau public de référence formant des cadres supérieurs en management, finance, audit, marketing, commerce international et ressources humaines.',
+        careers: 'Auditeur financier, Chef de projet marketing, Responsable RH, Contrôleur de gestion, Consultant.'
+      },
+      {
+        id: 'iscae',
+        sigle: 'ISCAE',
+        name: 'Institut Supérieur de Commerce et d’Administration des Entreprises',
+        domain: 'Commerce & Gestion',
+        type: 'Public',
+        duration: '3 ans (Grande École) / 4 ans (Bachelor)',
+        access: 'Concours national (après CPGE, Bac+2 ou Bachelor post-Bac)',
+        bacAccepted: ['Sciences Éco & Gestion', 'Sciences Maths', 'Sciences Physiques'],
+        cost: 'Public (frais modérés, bourses possibles)',
+        cities: 'Casablanca, Rabat',
+        description: 'Grande école publique de commerce reconnue pour son excellence en finance d’entreprise, expertise comptable et conseil stratégique.',
+        careers: 'Expert-comptable, Directeur financier, Banquier d’affaires, Consultant en stratégie.'
+      },
+      {
+        id: 'fsjes',
+        sigle: 'FSJES',
+        name: 'Facultés des Sciences Juridiques, Économiques et Sociales',
+        domain: 'Commerce & Gestion',
+        type: 'Public',
+        duration: '3 ans (Licence) / 5 ans (Master)',
+        access: 'Accès ouvert selon la série du baccalauréat',
+        bacAccepted: ['Sciences Éco & Gestion', 'Lettres / Sciences Humaines', 'Sciences Maths', 'Sciences Physiques', 'SVT'],
+        cost: 'Gratuit (établissement public, bourse possible)',
+        cities: 'Rabat, Casablanca, Fès, Marrakech, Tanger, Agadir, Meknès, Oujda, Kénitra, Tétouan',
+        description: 'Formation universitaire ouverte en économie, gestion et droit offrant de nombreuses passerelles vers les Masters et grandes écoles.',
+        careers: 'Juriste d’entreprise, Économiste, Cadre bancaire, Gestionnaire administratif, Avocat.'
+      },
+      {
+        id: 'est',
+        sigle: 'EST',
+        name: 'Écoles Supérieures de Technologie (DUT Gestion & Tech)',
+        domain: 'Commerce & Gestion',
+        type: 'Public',
+        duration: '2 ans (DUT)',
+        access: 'Sélection sur dossier (notes du baccalauréat)',
+        bacAccepted: ['Sciences Éco & Gestion', 'Sciences Physiques', 'Sciences Maths', 'Sciences & Tech', 'SVT'],
+        cost: 'Gratuit (établissement public, bourse possible)',
+        cities: 'Casablanca, Salé, Fès, Oujda, Agadir, Meknès, Safi, Essaouira, Béni Mellal, Laâyoune',
+        description: 'Formation professionnalisante courte alliant théorie et pratique en techniques de management, informatique, génie civil ou logistique.',
+        careers: 'Technicien supérieur, Assistant de gestion, Développeur junior, Poursuite en Licence Pro / ENCG.'
+      },
+      // Ingénierie & Sciences
+      {
+        id: 'ensa',
+        sigle: 'ENSA',
+        name: 'Écoles Nationales des Sciences Appliquées',
+        domain: 'Ingénierie & Sciences',
+        type: 'Public',
+        duration: '5 ans (2 ans prépa intégrée + 3 ans cycle ingénieur)',
+        access: 'Présélection sur dossier + Concours national post-Bac',
+        bacAccepted: ['Sciences Maths', 'Sciences Physiques', 'Sciences & Tech'],
+        cost: 'Gratuit (établissement public, bourse possible)',
+        cities: 'Tanger, Agadir, Marrakech, Fès, Oujda, Kénitra, Tétouan, Safi, Khouribga, El Jadida, Al Hoceïma, Berrechid',
+        description: 'Réseau national d’écoles d’ingénieurs formant dans les domaines du numérique, de l’énergie, du génie industriel, civil et télécoms.',
+        careers: 'Ingénieur logiciel, Ingénieur cybersécurité, Génie industriel, Génie civil, Data Engineer.'
+      },
+      {
+        id: 'ensam',
+        sigle: 'ENSAM',
+        name: 'École Nationale Supérieure d’Arts et Métiers',
+        domain: 'Ingénierie & Sciences',
+        type: 'Public',
+        duration: '5 ans (Bac+5)',
+        access: 'Présélection sur dossier + Concours national post-Bac',
+        bacAccepted: ['Sciences Maths', 'Sciences Physiques', 'Sciences & Tech'],
+        cost: 'Gratuit (établissement public, bourse possible)',
+        cities: 'Meknès, Casablanca, Rabat',
+        description: 'École d’ingénieurs d’État polyvalente spécialisée en génie mécanique, électromécanique, industriel, IA et systèmes intelligents.',
+        careers: 'Ingénieur électromécanique, Chef de production industrielle, Ingénieur automobile/aéronautique.'
+      },
+      {
+        id: 'emi',
+        sigle: 'EMI',
+        name: 'École Mohammadia d’Ingénieurs',
+        domain: 'Ingénierie & Sciences',
+        type: 'Public',
+        duration: '3 ans après CPGE (soit Bac+5)',
+        access: 'Concours National Commun (CNC) après CPGE',
+        bacAccepted: ['Sciences Maths', 'Sciences Physiques', 'Sciences & Tech'],
+        cost: 'Gratuit (établissement public)',
+        cities: 'Rabat',
+        description: 'L’une des plus anciennes et prestigieuses écoles d’ingénieurs du Maroc, réputée pour son excellence scientifique et son réseau d’anciens.',
+        careers: 'Ingénieur d’État en génie civil, électrique, informatique, mécanique, procédés industriels.'
+      },
+      {
+        id: 'ehtp',
+        sigle: 'EHTP',
+        name: 'École Hassania des Travaux Publics',
+        domain: 'Ingénierie & Sciences',
+        type: 'Public',
+        duration: '3 ans après CPGE (soit Bac+5)',
+        access: 'Concours National Commun (CNC) après CPGE',
+        bacAccepted: ['Sciences Maths', 'Sciences Physiques', 'Sciences & Tech'],
+        cost: 'Gratuit (établissement public)',
+        cities: 'Casablanca',
+        description: 'Grande école d’ingénieurs dédiée aux infrastructures, génie civil, hydraulique, géomatique, informatique et météorologie.',
+        careers: 'Ingénieur BTP, Chef de projet infrastructures, Ingénieur hydraulique, Géomaticien.'
+      },
+      {
+        id: 'inpt',
+        sigle: 'INPT',
+        name: 'Institut National des Postes et Télécommunications',
+        domain: 'Ingénierie & Sciences',
+        type: 'Public',
+        duration: '3 ans après CPGE (soit Bac+5)',
+        access: 'Concours National Commun (CNC) après CPGE',
+        bacAccepted: ['Sciences Maths', 'Sciences Physiques'],
+        cost: 'Gratuit (établissement public)',
+        cities: 'Rabat',
+        description: 'École d’ingénieurs spécialisée dans les technologies de l’information, les télécommunications, la cybersécurité, le Cloud et la Data Science.',
+        careers: 'Architecte Cloud, Ingénieur cybersécurité, Data Scientist, Ingénieur réseaux & télécoms.'
+      },
+      {
+        id: 'ensias',
+        sigle: 'ENSIAS',
+        name: 'École Nationale Supérieure d’Informatique et d’Analyse des Systèmes',
+        domain: 'Ingénierie & Sciences',
+        type: 'Public',
+        duration: '3 ans après CPGE (soit Bac+5)',
+        access: 'Concours National Commun (CNC) après CPGE',
+        bacAccepted: ['Sciences Maths', 'Sciences Physiques'],
+        cost: 'Gratuit (établissement public)',
+        cities: 'Rabat',
+        description: 'École publique d’excellence entièrement dédiée au génie logiciel, à l’intelligence artificielle, au Big Data et aux systèmes embarqués.',
+        careers: 'Ingénieur IA, Architecte logiciel, Lead Developer, Ingénieur Big Data.'
+      },
+      {
+        id: 'cpge',
+        sigle: 'CPGE',
+        name: 'Classes Préparatoires aux Grandes Écoles',
+        domain: 'Ingénierie & Sciences',
+        type: 'Public',
+        duration: '2 ans',
+        access: 'Sélection sur dossier (excellence académique)',
+        bacAccepted: ['Sciences Maths', 'Sciences Physiques', 'Sciences & Tech', 'Sciences Éco & Gestion'],
+        cost: 'Gratuit (public, internat possible)',
+        cities: 'Rabat, Casablanca, Fès, Marrakech, Tanger, Agadir, Meknès, Oujda, Tétouan, Kénitra',
+        description: 'Filière intensive en 2 ans (MPSI, PCSI, TSI, ECS, ECT) préparant aux concours des grandes écoles d’ingénieurs (CNC) et de commerce (CNAEM).',
+        careers: 'Tremplin vers EMI, EHTP, INPT, ENSIAS, ISCAE et grandes écoles internationales.'
+      },
+      {
+        id: 'fst',
+        sigle: 'FST',
+        name: 'Facultés des Sciences et Techniques',
+        domain: 'Ingénierie & Sciences',
+        type: 'Public',
+        duration: '3 ans (LST) / 5 ans (Master ou Ingénieur)',
+        access: 'Sélection sur dossier (notes du baccalauréat)',
+        bacAccepted: ['Sciences Maths', 'Sciences Physiques', 'SVT', 'Sciences & Tech'],
+        cost: 'Gratuit (établissement public, bourse possible)',
+        cities: 'Settat, Fès, Tanger, Marrakech, Mohammédia, Béni Mellal, Errachidia, Al Hoceïma',
+        description: 'Établissements universitaires à accès régulé combinant fondamentaux scientifiques et applications technologiques (DEUST, Licence, Master, Ingénieur).',
+        careers: 'Ingénieur d’État, Biologiste, Analyste informatique, Chercheur, Cadre technique.'
+      },
+      {
+        id: 'fs',
+        sigle: 'FS',
+        name: 'Facultés des Sciences (Universités publiques)',
+        domain: 'Ingénierie & Sciences',
+        type: 'Public',
+        duration: '3 ans (Licence) / 5 ans (Master)',
+        access: 'Accès ouvert (Baccalauréat scientifique)',
+        bacAccepted: ['Sciences Maths', 'Sciences Physiques', 'SVT'],
+        cost: 'Gratuit (établissement public, bourse possible)',
+        cities: 'Rabat, Casablanca, Fès, Marrakech, Tanger, Agadir, Meknès, Oujda, El Jadida, Tétouan',
+        description: 'Formation universitaire fondamentale en mathématiques, physique, chimie, informatique, biologie et géologie.',
+        careers: 'Enseignant, Chercheur, Développeur, Analyste de laboratoire, Passerelles écoles d’ingénieurs.'
+      },
+      {
+        id: 'um6p',
+        sigle: 'UM6P',
+        name: 'Université Mohammed VI Polytechnique',
+        domain: 'Ingénierie & Sciences',
+        type: 'Privé',
+        duration: '3 ans (Licence) / 5 ans (Ingénieur / Master)',
+        access: 'Sélection sur dossier, concours écrit et entretien',
+        bacAccepted: ['Sciences Maths', 'Sciences Physiques', 'SVT', 'Sciences Éco & Gestion'],
+        cost: 'Privé (nombreuses bourses d’excellence et sociales)',
+        cities: 'Benguérir, Rabat',
+        description: 'Université orientée recherche appliquée, innovation, intelligence artificielle, énergie durable, agritech et management.',
+        careers: 'Chercheur, Ingénieur IA & Data, Architecte, Entrepreneur technologique.'
+      },
+      // Santé
+      {
+        id: 'fmp',
+        sigle: 'FMP',
+        name: 'Facultés de Médecine et de Pharmacie',
+        domain: 'Santé',
+        type: 'Public',
+        duration: '6 ans (Médecine / Pharmacie) + spécialité',
+        access: 'Présélection sur dossier + Concours national post-Bac',
+        bacAccepted: ['Sciences Physiques', 'SVT', 'Sciences Maths'],
+        cost: 'Gratuit (établissement public, bourse possible)',
+        cities: 'Rabat, Casablanca, Fès, Marrakech, Oujda, Tanger, Agadir, Laâyoune, Béni Mellal',
+        description: 'Formation médicale et pharmaceutique publique complète alliant cours universitaires et stages hospitaliers en CHU.',
+        careers: 'Médecin généraliste, Médecin spécialiste, Pharmacien d’officine ou industriel.'
+      },
+      {
+        id: 'fmd',
+        sigle: 'FMD',
+        name: 'Facultés de Médecine Dentaire',
+        domain: 'Santé',
+        type: 'Public',
+        duration: '6 ans',
+        access: 'Présélection sur dossier + Concours national post-Bac',
+        bacAccepted: ['Sciences Physiques', 'SVT', 'Sciences Maths'],
+        cost: 'Gratuit (établissement public, bourse possible)',
+        cities: 'Rabat, Casablanca',
+        description: 'Formation de haut niveau en odontologie, chirurgie buccale, prothèse et soins dentaires avec pratique clinique encadrée.',
+        careers: 'Chirurgien-dentiste, Orthodontiste, Spécialiste en chirurgie buccale.'
+      },
+      {
+        id: 'ispits',
+        sigle: 'ISPITS',
+        name: 'Instituts Supérieurs des Professions Infirmières et Techniques de Santé',
+        domain: 'Santé',
+        type: 'Public',
+        duration: '3 ans (Licence)',
+        access: 'Présélection sur dossier + Concours national écrit',
+        bacAccepted: ['Sciences Physiques', 'SVT', 'Sciences Maths'],
+        cost: 'Gratuit (établissement public)',
+        cities: 'Rabat, Casablanca, Fès, Marrakech, Agadir, Tanger, Oujda, Tétouan, Meknès, Laâyoune',
+        description: 'Instituts publics formant les professionnels paramédicaux essentiels au système de santé marocain.',
+        careers: 'Infirmier polyvalent, Sage-femme, Kinésithérapeute, Technicien de radiologie ou laboratoire.'
+      },
+      // Architecture & Agronomie
+      {
+        id: 'ena',
+        sigle: 'ENA',
+        name: 'École Nationale d’Architecture',
+        domain: 'Architecture & Agronomie',
+        type: 'Public',
+        duration: '6 ans (Diplôme d’Architecte)',
+        access: 'Présélection sur dossier + Concours national (écrit, dessin, entretien)',
+        bacAccepted: ['Sciences Maths', 'Sciences Physiques', 'SVT', 'Sciences & Tech', 'Sciences Éco & Gestion'],
+        cost: 'Gratuit (établissement public, bourse possible)',
+        cities: 'Rabat, Fès, Marrakech, Tétouan, Agadir, Oujda',
+        description: 'École publique formant des architectes et urbanistes capables de concevoir des espaces durables, esthétiques et fonctionnels.',
+        careers: 'Architecte libéral ou salarié, Urbaniste, Designer d’espace, Maître d’œuvre.'
+      },
+      {
+        id: 'iav',
+        sigle: 'IAV Hassan II',
+        name: 'Institut Agronomique et Vétérinaire Hassan II',
+        domain: 'Architecture & Agronomie',
+        type: 'Public',
+        duration: '5 ans (Ingénieur) / 6 ans (Vétérinaire)',
+        access: 'Sélection sur dossier (Année préparatoire APESA)',
+        bacAccepted: ['Sciences Physiques', 'SVT', 'Sciences Maths'],
+        cost: 'Gratuit (établissement public, bourse possible)',
+        cities: 'Rabat, Agadir (Complexe Horticole)',
+        description: 'Institution publique de référence en agronomie, médecine vétérinaire, topographie, agroalimentaire et environnement.',
+        careers: 'Vétérinaire, Ingénieur agronome, Ingénieur topographe, Expert en agroalimentaire.'
+      },
+      {
+        id: 'enam',
+        sigle: 'ENAM',
+        name: 'École Nationale d’Agriculture de Meknès',
+        domain: 'Architecture & Agronomie',
+        type: 'Public',
+        duration: '5 ans (Ingénieur d’État)',
+        access: 'Présélection sur dossier + Concours national',
+        bacAccepted: ['Sciences Physiques', 'SVT', 'Sciences Maths'],
+        cost: 'Gratuit (établissement public, bourse possible)',
+        cities: 'Meknès',
+        description: 'Grande école publique formant des ingénieurs agronomes spécialisés dans la production agricole, l’agroéconomie et le développement durable.',
+        careers: 'Ingénieur agronome, Conseiller agricole, Responsable d’exploitation ou projet rural.'
+      },
+      // Droit, Éducation & Social
+      {
+        id: 'ens',
+        sigle: 'ENS / CRMEF',
+        name: 'Écoles Normales Supérieures & Métiers de l’Éducation',
+        domain: 'Droit, Éducation & Social',
+        type: 'Public',
+        duration: '3 ans (Licence d’Éducation) + 1 an CRMEF',
+        access: 'Sélection sur dossier + épreuve écrite / entretien',
+        bacAccepted: ['Toutes filières'],
+        cost: 'Gratuit (public, indemnité possible en Licence d’Éducation)',
+        cities: 'Rabat, Casablanca, Marrakech, Fès, Tétouan, Meknès',
+        description: 'Parcours dédié à la formation des enseignants du primaire, collège et lycée dans toutes les disciplines.',
+        careers: 'Professeur du primaire, collège ou lycée, Conseiller pédagogique, Formateur.'
+      },
+      {
+        id: 'inas',
+        sigle: 'INAS',
+        name: 'Institut National de l’Action Sociale',
+        domain: 'Droit, Éducation & Social',
+        type: 'Public',
+        duration: '3 ans (Licence) / 5 ans (Master)',
+        access: 'Sélection sur dossier + Concours national',
+        bacAccepted: ['Toutes filières'],
+        cost: 'Gratuit (établissement public)',
+        cities: 'Tanger',
+        description: 'Institut public unique au Maroc formant des spécialistes du travail social, de la médiation familiale et de l’accompagnement des publics vulnérables.',
+        careers: 'Travailleur social, Conseiller en action sociale, Médiateur, Chargé de projets associatifs.'
+      },
+      {
+        id: 'isic',
+        sigle: 'ISIC',
+        name: 'Institut Supérieur de l’Information et de la Communication',
+        domain: 'Droit, Éducation & Social',
+        type: 'Public',
+        duration: '3 ans (Licence) / 5 ans (Master)',
+        access: 'Présélection sur dossier + Concours national (écrit + oral)',
+        bacAccepted: ['Toutes filières'],
+        cost: 'Gratuit (établissement public)',
+        cities: 'Rabat',
+        description: 'Grande école publique de journalisme et de communication formant aux métiers des médias, de la presse et des relations publiques.',
+        careers: 'Journaliste, Reporter, Chargé de communication, Attaché de presse, Rédacteur.'
+      },
+      // Formation professionnelle
+      {
+        id: 'ofppt',
+        sigle: 'OFPPT / CMC',
+        name: 'Cités des Métiers et des Compétences & ISTA (OFPPT)',
+        domain: 'Formation professionnelle',
+        type: 'Public',
+        duration: '2 ans (Technicien Spécialisé)',
+        access: 'Baccalauréat + sélection / tests d’admission',
+        bacAccepted: ['Toutes filières'],
+        cost: 'Frais d’inscription modérés (public, bourse possible)',
+        cities: 'Plus de 300 centres dans tout le Maroc (Rabat/Tamesna, Casa, Tanger, Agadir, Nador, Laâyoune, etc.)',
+        description: 'Formations pratiques à insertion rapide dans le digital & IA, gestion, industrie, logistique, tourisme, santé et agriculture.',
+        careers: 'Développeur web, Comptable, Technicien réseau, Assistant RH, Designer, Logisticien.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. ÉTAT INITIAL & SAUVEGARDE LOCALSTORAGE
+    // =========================================================================
+    function createDefaultState() {
+      return {
+        activeTab: 'dashboard',
+        profile: {
+          firstName: '', // Neutre : vide par défaut
+          level: '2ème Bac',
+          track: 'Sciences Éco & Gestion',
+          city: '',
+          interests: '',
+          average: ''
+        },
+        swot: {
+          forces: [
+            { id: 1, text: 'Sens de l’écoute et esprit d’équipe', done: true },
+            { id: 2, text: 'Curiosité pour découvrir de nouveaux domaines', done: false }
+          ],
+          faiblesses: [
+            { id: 3, text: 'Trac lors des présentations orales', done: false }
+          ],
+          opportunites: [
+            { id: 4, text: 'Journées portes ouvertes et forums d’orientation', done: false }
+          ],
+          menaces: [
+            { id: 5, text: 'Stress lié aux échéances du baccalauréat', done: false }
+          ]
+        },
+        riasecAnswers: {}, // { q1: 1..5 }
+        smartGoals: [
+          {
+            id: 1,
+            title: 'Explorer 3 écoles supérieures correspondant à ma filière',
+            deadline: '2027-02-28',
+            progress: 35,
+            status: 'En cours'
+          },
+          {
+            id: 2,
+            title: 'Réaliser le test RIASEC pour identifier mon profil dominant',
+            deadline: '2027-01-31',
+            progress: 0,
+            status: 'À faire'
+          }
+        ],
+        smartFilter: 'Tous',
+        skills: [
+          { id: 's1', category: 'Académiques', name: 'Méthodologie & révisions', level: 3, badge: false },
+          { id: 's2', category: 'Académiques', name: 'Analyse & esprit critique', level: 3, badge: false },
+          { id: 's3', category: 'Numériques', name: 'Bureautique (Word, Excel, Slides)', level: 3, badge: true },
+          { id: 's4', category: 'Numériques', name: 'Recherche documentaire fiable', level: 2, badge: false },
+          { id: 's5', category: 'Linguistiques', name: 'Français (écrit & oral)', level: 3, badge: false },
+          { id: 's6', category: 'Linguistiques', name: 'Anglais professionnel', level: 2, badge: false },
+          { id: 's7', category: 'Soft skills', name: 'Prise de parole en public', level: 2, badge: false },
+          { id: 's8', category: 'Soft skills', name: 'Travail en équipe & collaboration', level: 4, badge: true },
+          { id: 's9', category: 'Soft skills', name: 'Gestion du temps & des priorités', level: 2, badge: false }
+        ],
+        favorites: ['encg', 'ensa'],
+        compareList: ['encg', 'iscae', 'fsjes'],
+        filters: {
+          search: '',
+          domain: 'Tous',
+          type: 'Tous',
+          bac: 'Tous',
+          city: ''
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        return { ...createDefaultState(), ...parsed };
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignorer si le stockage local est bloqué
+      }
+      updateChrome();
+    }
+
+    // =========================================================================
+    // 3. UTILITAIRES D'INTERFACE
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styleMap = {
+        success: 'bg-forest text-white border-forest-light',
+        warning: 'bg-gold-dark text-white border-gold',
+        info: 'bg-bordeaux text-white border-bordeaux-light'
+      };
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 ${styleMap[type] || styleMap.info}`;
+      el.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle-2' : 'info'}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+      container.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('mobile-backdrop');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function updateChrome() {
+      const name = (state.profile.firstName || '').trim();
+      const displayName = name || 'Espace élève';
+      const initials = name
+        ? name.split(/\s+/).map(w => w[0].toUpperCase()).slice(0, 2).join('')
+        : 'EL';
+
+      document.getElementById('sidebar-name').textContent = displayName;
+      document.getElementById('sidebar-avatar').textContent = initials;
+      document.getElementById('sidebar-sub').textContent = `${state.profile.level} • ${state.profile.track}`;
+      document.getElementById('header-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-forest"></span><span>${displayName}</span>`;
+      document.getElementById('header-compare-count').textContent = state.compareList.length;
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.innerHTML = NAV_ITEMS.map(item => {
+        const active = state.activeTab === item.id;
+        let badgeHtml = '';
+        if (item.showCount) {
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${active ? 'bg-gold-soft text-gold-dark' : 'bg-white/15 text-white'}">${SCHOOLS.length}</span>`;
+        } else if (item.showCompare) {
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${active ? 'bg-forest-soft text-forest' : 'bg-white/15 text-white'}">${state.compareList.length}/3</span>`;
+        }
+        return `
+          <button onclick="navigateTo('${item.id}')" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
+            active
+              ? 'bg-white text-bordeaux shadow-sm font-semibold'
+              : 'text-white/85 hover:bg-white/10 hover:text-white'
+          }">
+            <span class="flex items-center gap-3 min-w-0">
+              <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0 ${active ? 'text-bordeaux' : 'text-gold-light'}"></i>
+              <span class="truncate">${item.label}</span>
+            </span>
+            ${badgeHtml}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function navigateTo(tabId) {
+      state.activeTab = tabId;
+      const item = NAV_ITEMS.find(i => i.id === tabId);
+      document.getElementById('page-title').textContent = item ? item.label : 'CAP AVENIR';
+      renderSidebar();
+      renderMain();
+      toggleSidebar(false);
+      saveState();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function computeRiasecScores() {
+      const scores = { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 };
+      const maxPerType = 15; // 3 questions par profil * note max 5
+      RIASEC_QUESTIONS.forEach(q => {
+        const val = Number(state.riasecAnswers[q.id] || 0);
+        scores[q.type] += val;
+      });
+      const ranked = Object.keys(scores).map(code => ({
+        code,
+        raw: scores[code],
+        percent: Math.round((scores[code] / maxPerType) * 100),
+        ...RIASEC_PROFILES[code]
+      })).sort((a, b) => b.raw - a.raw);
+      return ranked;
+    }
+
+    function computeProfileCompletion() {
+      let filled = 0;
+      const total = 5;
+      if ((state.profile.firstName || '').trim()) filled++;
+      if (state.profile.level) filled++;
+      if (state.profile.track) filled++;
+      if ((state.profile.city || '').trim()) filled++;
+      if ((state.profile.interests || '').trim()) filled++;
+      return Math.round((filled / total) * 100);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    // =========================================================================
+    // 4. RENDU DES 8 RUBRIQUES
+    // =========================================================================
+    function renderMain() {
+      const main = document.getElementById('app-main');
+      switch (state.activeTab) {
+        case 'dashboard': main.innerHTML = viewDashboard(); break;
+        case 'profile': main.innerHTML = viewProfile(); break;
+        case 'swot': main.innerHTML = viewSwot(); break;
+        case 'riasec': main.innerHTML = viewRiasec(); break;
+        case 'smart': main.innerHTML = viewSmart(); break;
+        case 'passport': main.innerHTML = viewPassport(); break;
+        case 'schools': main.innerHTML = viewSchools(); break;
+        case 'comparator': main.innerHTML = viewComparator(); break;
+        default: main.innerHTML = viewDashboard();
+      }
+      renderSidebar();
+      lucide.createIcons();
+    }
+
+    // --- 1. TABLEAU DE BORD ---
+    function viewDashboard() {
+      const name = (state.profile.firstName || '').trim();
+      const profilePct = computeProfileCompletion();
+      const swotCount = Object.values(state.swot).reduce((acc, arr) => acc + arr.length, 0);
+      const answeredCount = Object.keys(state.riasecAnswers).length;
+      const riasecPct = Math.round((answeredCount / RIASEC_QUESTIONS.length) * 100);
+      const riasecRanked = computeRiasecScores();
+      const avgSmart = state.smartGoals.length
+        ? Math.round(state.smartGoals.reduce((acc, g) => acc + Number(g.progress || 0), 0) / state.smartGoals.length)
+        : 0;
+      const favSchools = state.favorites.map(id => SCHOOLS.find(s => s.id === id)).filter(Boolean);
+
+      return `
+        <div class="fade-in space-y-6">
+          <!-- Bannière d'accueil neutre -->
+          <section class="bg-gradient-to-br from-bordeaux via-bordeaux to-bordeaux-light text-white rounded-3xl p-6 sm:p-8 shadow-soft">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div class="max-w-2xl">
+                <div class="inline-flex items-center gap-2 text-xs font-medium bg-white/15 px-3 py-1 rounded-full mb-3 text-gold-light">
+                  <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                  <span>Plateforme d’orientation scolaire &bull; Maroc</span>
+                </div>
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold leading-tight">
+                  ${name ? `Bonjour ${escapeHtml(name)} ! Où en es-tu aujourd’hui ?` : 'Bonjour ! Où en es-tu aujourd’hui ?'}
+                </h2>
+                <p class="text-white/85 text-sm mt-2 leading-relaxed">
+                  Explore librement les écoles et formations supérieures au Maroc, identifie ton profil RIASEC, construis ton analyse SWOT et compare tes choix côte à côte.
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2.5 shrink-0">
+                <button onclick="navigateTo('schools')" class="bg-gold hover:bg-gold-light text-bordeaux-dark font-semibold text-sm px-5 py-3 rounded-xl transition flex items-center gap-2 shadow-sm">
+                  <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                  <span>Écoles &amp; Formations</span>
+                </button>
+                <button onclick="navigateTo('riasec')" class="bg-white/15 hover:bg-white/25 text-white font-medium text-sm px-5 py-3 rounded-xl transition flex items-center gap-2">
+                  <i data-lucide="compass" class="w-4 h-4"></i>
+                  <span>Faire le test RIASEC</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Indicateurs clés de progression -->
+          <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+            <div onclick="navigateTo('profile')" class="cursor-pointer bg-white rounded-2xl p-5 border border-cream-border shadow-card hover:border-bordeaux/40 transition">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-9 h-9 rounded-xl bg-bordeaux-soft text-bordeaux flex items-center justify-center">
+                  <i data-lucide="user" class="w-5 h-5"></i>
+                </div>
+                <span class="text-xs font-bold text-bordeaux">${profilePct}%</span>
+              </div>
+              <div class="text-xs uppercase tracking-wider text-ink/50 font-semibold">Mon profil</div>
+              <div class="text-sm font-semibold mt-1 text-ink">${escapeHtml(state.profile.level)}</div>
+              <div class="w-full h-1.5 bg-cream-dark rounded-full mt-3 overflow-hidden">
+                <div class="h-full bg-bordeaux rounded-full" style="width:${profilePct}%"></div>
+              </div>
+            </div>
+
+            <div onclick="navigateTo('swot')" class="cursor-pointer bg-white rounded-2xl p-5 border border-cream-border shadow-card hover:border-gold transition">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-9 h-9 rounded-xl bg-gold-soft text-gold-dark flex items-center justify-center">
+                  <i data-lucide="grid-2x2" class="w-5 h-5"></i>
+                </div>
+                <span class="text-xs font-bold text-gold-dark">${swotCount}</span>
+              </div>
+              <div class="text-xs uppercase tracking-wider text-ink/50 font-semibold">Analyse SWOT</div>
+              <div class="text-sm font-semibold mt-1 text-ink">Éléments renseignés</div>
+            </div>
+
+            <div onclick="navigateTo('riasec')" class="cursor-pointer bg-white rounded-2xl p-5 border border-cream-border shadow-card hover:border-forest transition">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-9 h-9 rounded-xl bg-forest-soft text-forest flex items-center justify-center">
+                  <i data-lucide="compass" class="w-5 h-5"></i>
+                </div>
+                <span class="text-xs font-bold text-forest">${riasecPct}%</span>
+              </div>
+              <div class="text-xs uppercase tracking-wider text-ink/50 font-semibold">Test RIASEC</div>
+              <div class="text-sm font-semibold mt-1 text-ink">${answeredCount > 0 ? `Dominant : ${riasecRanked[0].label}` : 'À compléter'}</div>
+              <div class="w-full h-1.5 bg-cream-dark rounded-full mt-3 overflow-hidden">
+                <div class="h-full bg-forest rounded-full" style="width:${riasecPct}%"></div>
+              </div>
+            </div>
+
+            <div onclick="navigateTo('smart')" class="cursor-pointer bg-white rounded-2xl p-5 border border-cream-border shadow-card hover:border-bordeaux/40 transition">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-9 h-9 rounded-xl bg-bordeaux-soft text-bordeaux flex items-center justify-center">
+                  <i data-lucide="target" class="w-5 h-5"></i>
+                </div>
+                <span class="text-xs font-bold text-bordeaux">${avgSmart}%</span>
+              </div>
+              <div class="text-xs uppercase tracking-wider text-ink/50 font-semibold">Objectifs SMART</div>
+              <div class="text-sm font-semibold mt-1 text-ink">${state.smartGoals.length} objectif(s)</div>
+              <div class="w-full h-1.5 bg-cream-dark rounded-full mt-3 overflow-hidden">
+                <div class="h-full bg-bordeaux rounded-full" style="width:${avgSmart}%"></div>
+              </div>
+            </div>
+
+            <div onclick="navigateTo('schools')" class="cursor-pointer bg-white rounded-2xl p-5 border border-cream-border shadow-card hover:border-gold transition">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-9 h-9 rounded-xl bg-gold-soft text-gold-dark flex items-center justify-center">
+                  <i data-lucide="heart" class="w-5 h-5"></i>
+                </div>
+                <span class="text-xs font-bold text-gold-dark">${state.favorites.length}</span>
+              </div>
+              <div class="text-xs uppercase tracking-wider text-ink/50 font-semibold">Écoles favorites</div>
+              <div class="text-sm font-semibold mt-1 text-ink">${state.compareList.length}/3 au comparateur</div>
+            </div>
+          </section>
+
+          <!-- Raccourcis rapides + Favoris -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-cream-border shadow-card">
+              <h3 class="font-serif text-lg font-bold text-bordeaux mb-4">Accès rapides</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <button onclick="navigateTo('schools')" class="text-left p-4 rounded-2xl bg-bordeaux-soft/70 hover:bg-bordeaux-soft border border-bordeaux/10 transition flex items-start gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-bordeaux text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <div class="text-sm font-bold text-bordeaux">Écoles &amp; Formations</div>
+                    <div class="text-xs text-ink/70 mt-0.5">ENCG, ISCAE, ENSA, EMI, FMP, ENA, OFPPT…</div>
+                  </div>
+                </button>
+
+                <button onclick="navigateTo('comparator')" class="text-left p-4 rounded-2xl bg-gold-soft hover:bg-gold/20 border border-gold/25 transition flex items-start gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-gold-dark text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="columns-3" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <div class="text-sm font-bold text-gold-dark">Comparateur d’écoles</div>
+                    <div class="text-xs text-ink/70 mt-0.5">Compare jusqu’à 3 établissements côte à côte.</div>
+                  </div>
+                </button>
+
+                <button onclick="navigateTo('riasec')" class="text-left p-4 rounded-2xl bg-forest-soft hover:bg-forest/15 border border-forest/15 transition flex items-start gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-forest text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="compass" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <div class="text-sm font-bold text-forest">Test RIASEC (18 questions)</div>
+                    <div class="text-xs text-ink/70 mt-0.5">Découvre ton profil dominant et tes pistes.</div>
+                  </div>
+                </button>
+
+                <button onclick="navigateTo('swot')" class="text-left p-4 rounded-2xl bg-cream hover:bg-cream-dark border border-cream-border transition flex items-start gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-ink text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="grid-2x2" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <div class="text-sm font-bold text-ink">Mon analyse SWOT</div>
+                    <div class="text-xs text-ink/70 mt-0.5">Forces, faiblesses, opportunités et menaces.</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-cream-border shadow-card flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-serif text-lg font-bold text-bordeaux">Mes écoles favorites</h3>
+                <button onclick="navigateTo('schools')" class="text-xs font-semibold text-forest hover:underline">Tout voir</button>
+              </div>
+              <div class="space-y-2.5 flex-1">
+                ${favSchools.length === 0 ? `
+                  <p class="text-sm text-ink/60 italic py-4">Aucune école en favori pour le moment. Parcours le catalogue pour en ajouter.</p>
+                ` : favSchools.map(s => `
+                  <div onclick="openSchoolModal('${s.id}')" class="cursor-pointer p-3.5 rounded-xl bg-cream/60 hover:bg-cream border border-cream-border flex items-center justify-between gap-2 transition">
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold text-bordeaux truncate">${s.sigle}</div>
+                      <div class="text-xs text-ink/65 truncate">${s.domain} &bull; ${s.type}</div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-ink/40 shrink-0"></i>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 2. MON PROFIL ---
+    function viewProfile() {
+      const p = state.profile;
+      const levels = ['Tronc commun', '1ère Bac', '2ème Bac'];
+      const tracks = [
+        'Sciences Maths A/B',
+        'Sciences Physiques',
+        'SVT',
+        'Sciences Éco & Gestion',
+        'Sciences & Tech',
+        'Lettres / Sciences Humaines'
+      ];
+      const name = (p.firstName || '').trim();
+      const initials = name ? name.split(/\s+/).map(w => w[0].toUpperCase()).slice(0, 2).join('') : 'EL';
+
+      return `
+        <div class="fade-in max-w-4xl mx-auto space-y-6">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-cream-border shadow-card">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4 pb-6 border-b border-cream-border">
+              <div class="w-16 h-16 rounded-2xl bg-bordeaux text-white font-serif text-2xl font-bold flex items-center justify-center shrink-0">
+                ${initials}
+              </div>
+              <div>
+                <h2 class="font-serif text-2xl font-bold text-bordeaux">${name ? escapeHtml(name) : 'Espace élève'}</h2>
+                <p class="text-sm text-ink/65">Renseigne tes informations pour personnaliser ton suivi. Tout reste enregistré localement sur ton appareil.</p>
+              </div>
+            </div>
+
+            <form onsubmit="saveProfile(event)" class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-ink/60 mb-1.5">Prénom (optionnel)</label>
+                <input id="prof-firstName" type="text" value="${escapeHtml(p.firstName)}" placeholder="Ton prénom" class="w-full px-4 py-2.5 rounded-xl border border-cream-border bg-cream/40 text-sm focus:outline-none focus:border-bordeaux" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-ink/60 mb-1.5">Niveau scolaire</label>
+                <select id="prof-level" class="w-full px-4 py-2.5 rounded-xl border border-cream-border bg-cream/40 text-sm focus:outline-none focus:border-bordeaux">
+                  ${levels.map(l => `<option value="${l}" ${p.level === l ? 'selected' : ''}>${l}</option>`).join('')}
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-ink/60 mb-1.5">Filière</label>
+                <select id="prof-track" class="w-full px-4 py-2.5 rounded-xl border border-cream-border bg-cream/40 text-sm focus:outline-none focus:border-bordeaux">
+                  ${tracks.map(t => `<option value="${t}" ${p.track === t ? 'selected' : ''}>${t}</option>`).join('')}
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-ink/60 mb-1.5">Ville / Région</label>
+                <input id="prof-city" type="text" value="${escapeHtml(p.city)}" placeholder="Ex. Rabat, Casablanca, Marrakech..." class="w-full px-4 py-2.5 rounded-xl border border-cream-border bg-cream/40 text-sm focus:outline-none focus:border-bordeaux" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-ink/60 mb-1.5">Moyenne estimée (/20)</label>
+                <input id="prof-average" type="number" step="0.25" min="0" max="20" value="${escapeHtml(p.average)}" placeholder="Ex. 15.5" class="w-full px-4 py-2.5 rounded-xl border border-cream-border bg-cream/40 text-sm focus:outline-none focus:border-bordeaux" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-ink/60 mb-1.5">Centres d’intérêt</label>
+                <input id="prof-interests" type="text" value="${escapeHtml(p.interests)}" placeholder="Ex. Économie, santé, informatique, design..." class="w-full px-4 py-2.5 rounded-xl border border-cream-border bg-cream/40 text-sm focus:outline-none focus:border-bordeaux" />
+              </div>
+
+              <div class="md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-cream-border">
+                <span class="text-xs text-ink/55">Les modifications sont enregistrées dans ton navigateur.</span>
+                <button type="submit" class="bg-bordeaux hover:bg-bordeaux-light text-white text-sm font-semibold px-6 py-2.5 rounded-xl transition flex items-center justify-center gap-2">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  <span>Enregistrer mon profil</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveProfile(e) {
+      e.preventDefault();
+      state.profile = {
+        firstName: document.getElementById('prof-firstName').value.trim(),
+        level: document.getElementById('prof-level').value,
+        track: document.getElementById('prof-track').value,
+        city: document.getElementById('prof-city').value.trim(),
+        average: document.getElementById('prof-average').value.trim(),
+        interests: document.getElementById('prof-interests').value.trim()
+      };
+      saveState();
+      showToast('Profil enregistré avec succès.');
+      renderMain();
+    }
+
+    // --- 3. ANALYSE SWOT ---
+    function viewSwot() {
+      const quads = [
+        { key: 'forces', title: 'Forces', sub: 'Atouts internes (qualités, matières réussies)', color: 'border-forest', textCol: 'text-forest', bgSoft: 'bg-forest-soft' },
+        { key: 'faiblesses', title: 'Faiblesses', sub: 'Points à améliorer (habitudes, blocages)', color: 'border-gold', textCol: 'text-gold-dark', bgSoft: 'bg-gold-soft' },
+        { key: 'opportunites', title: 'Opportunités', sub: 'Soutiens externes (forums, bourses, stages)', color: 'border-bordeaux', textCol: 'text-bordeaux', bgSoft: 'bg-bordeaux-soft' },
+        { key: 'menaces', title: 'Menaces', sub: 'Obstacles externes (stress, concurrence)', color: 'border-ink/40', textCol: 'text-ink', bgSoft: 'bg-cream' }
+      ];
+
+      return `
+        <div class="fade-in space-y-6">
+          <div class="bg-white rounded-2xl p-5 border border-cream-border shadow-card">
+            <h2 class="font-serif text-xl font-bold text-bordeaux">Mon analyse SWOT personnelle</h2>
+            <p class="text-xs sm:text-sm text-ink/65 mt-1">Ajoute, coche ou supprime tes propres éléments pour faire le point sur ta situation actuelle avant de choisir ton orientation.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${quads.map(q => `
+              <div class="bg-white rounded-2xl p-5 border-t-4 ${q.color} shadow-card flex flex-col">
+                <div class="mb-3">
+                  <h3 class="font-serif text-lg font-bold ${q.textCol}">${q.title}</h3>
+                  <p class="text-xs text-ink/60">${q.sub}</p>
+                </div>
+
+                <div class="flex gap-2 mb-4">
+                  <input id="swot-input-${q.key}" type="text" placeholder="Ajouter un élément..." class="flex-1 px-3.5 py-2 rounded-xl border border-cream-border bg-cream/40 text-sm focus:outline-none focus:border-bordeaux" onkeypress="if(event.key==='Enter') addSwotItem('${q.key}')" />
+                  <button onclick="addSwotItem('${q.key}')" class="px-3.5 py-2 rounded-xl bg-bordeaux hover:bg-bordeaux-light text-white text-sm font-semibold transition shrink-0">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                  </button>
+                </div>
+
+                <div class="space-y-2 flex-1">
+                  ${state.swot[q.key].length === 0 ? `<p class="text-xs text-ink/45 italic py-2">Aucun élément ajouté.</p>` : state.swot[q.key].map(item => `
+                    <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl ${q.bgSoft}/70 border border-cream-border/80">
+                      <label class="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0">
+                        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleSwotItem('${q.key}', ${item.id})" class="mt-0.5 w-4 h-4 accent-forest cursor-pointer shrink-0" />
+                        <span class="text-sm ${item.done ? 'line-through text-ink/50' : 'text-ink'}">${escapeHtml(item.text)}</span>
+                      </label>
+                      <button onclick="deleteSwotItem('${q.key}', ${item.id})" class="text-ink/35 hover:text-bordeaux p-1 rounded-lg transition shrink-0" aria-label="Supprimer">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function addSwotItem(key) {
+      const input = document.getElementById(`swot-input-${key}`);
+      const val = input.value.trim();
+      if (!val) return;
+      state.swot[key].push({ id: Date.now(), text: val, done: false });
+      input.value = '';
+      saveState();
+      showToast('Élément ajouté au SWOT.');
+      renderMain();
+    }
+
+    function toggleSwotItem(key, id) {
+      const item = state.swot[key].find(i => i.id === id);
+      if (item) {
+        item.done = !item.done;
+        saveState();
+        renderMain();
+      }
+    }
+
+    function deleteSwotItem(key, id) {
+      state.swot[key] = state.swot[key].filter(i => i.id !== id);
+      saveState();
+      renderMain();
+    }
+
+    // --- 4. TEST RIASEC INTERACTIF ---
+    function viewRiasec() {
+      const answeredCount = Object.keys(state.riasecAnswers).length;
+      const totalQ = RIASEC_QUESTIONS.length;
+      const ranked = computeRiasecScores();
+      const top = ranked[0];
+      const recommendedSchools = top.schools.map(id => SCHOOLS.find(s => s.id === id)).filter(Boolean);
+
+      return `
+        <div class="fade-in space-y-6">
+          <!-- En-tête -->
+          <div class="bg-white rounded-2xl p-6 border border-cream-border shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-serif text-xl font-bold text-bordeaux">Test d’intérêts RIASEC</h2>
+              <p class="text-xs sm:text-sm text-ink/65 mt-1">Évalue chaque affirmation de 1 (Pas du tout d’accord) à 5 (Tout à fait d’accord). Progression : <strong>${answeredCount}/${totalQ}</strong>.</p>
+            </div>
+            <button onclick="resetRiasec()" class="text-xs font-semibold text-bordeaux border border-bordeaux/25 hover:bg-bordeaux-soft px-4 py-2 rounded-xl transition shrink-0">
+              Réinitialiser le test
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Questionnaire (18 questions) -->
+            <div class="lg:col-span-7 space-y-3">
+              ${RIASEC_QUESTIONS.map((q, idx) => {
+                const current = Number(state.riasecAnswers[q.id] || 0);
+                return `
+                  <div class="bg-white rounded-2xl p-4 border border-cream-border shadow-card">
+                    <div class="flex items-start justify-between gap-3 mb-3">
+                      <p class="text-sm font-medium text-ink"><span class="text-bordeaux font-bold mr-1.5">${idx + 1}.</span>${q.text}</p>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cream text-ink/60 shrink-0">${q.type}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+                      ${[1, 2, 3, 4, 5].map(val => `
+                        <button onclick="setRiasecAnswer('${q.id}', ${val})" class="flex-1 py-2 rounded-xl text-xs font-bold border transition ${
+                          current === val
+                            ? 'bg-bordeaux text-white border-bordeaux shadow-sm'
+                            : 'bg-cream/50 text-ink/70 border-cream-border hover:border-gold'
+                        }">${val}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Résultats & recommandations -->
+            <div class="lg:col-span-5 space-y-5">
+              <div class="bg-white rounded-2xl p-6 border border-cream-border shadow-card sticky top-24">
+                <h3 class="font-serif text-lg font-bold text-bordeaux mb-4">Répartition de ton profil</h3>
+                <div class="space-y-3.5">
+                  ${ranked.map(r => `
+                    <div>
+                      <div class="flex items-center justify-between text-xs mb-1">
+                        <span class="font-semibold text-ink"><span class="inline-flex w-5 h-5 rounded text-[10px] font-bold text-white items-center justify-center mr-1.5" style="background:${r.color}">${r.code}</span>${r.label}</span>
+                        <span class="font-bold text-bordeaux">${r.percent}%</span>
+                      </div>
+                      <div class="w-full h-2.5 bg-cream-dark rounded-full overflow-hidden">
+                        <div class="h-full rounded-full transition-all duration-300" style="width:${r.percent}%; background:${r.color}"></div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                ${answeredCount > 0 ? `
+                  <div class="mt-6 pt-5 border-t border-cream-border space-y-3">
+                    <div class="p-4 rounded-2xl bg-forest-soft border border-forest/15">
+                      <div class="text-[11px] uppercase tracking-wider font-bold text-forest">Profil dominant</div>
+                      <div class="font-serif text-lg font-bold text-forest mt-0.5">${top.label} (${top.code})</div>
+                      <p class="text-xs text-ink/80 mt-1">${top.desc}</p>
+                    </div>
+
+                    <div>
+                      <div class="text-xs font-bold uppercase tracking-wider text-ink/60 mb-2">Écoles marocaines conseillées</div>
+                      <div class="space-y-2">
+                        ${recommendedSchools.map(s => `
+                          <button onclick="openSchoolModal('${s.id}')" class="w-full text-left p-3 rounded-xl bg-cream/60 hover:bg-cream border border-cream-border flex items-center justify-between gap-2 transition">
+                            <div>
+                              <div class="text-xs font-bold text-bordeaux">${s.sigle}</div>
+                              <div class="text-[11px] text-ink/65">${s.domain}</div>
+                            </div>
+                            <span class="text-[11px] font-semibold text-forest">Voir fiche →</span>
+                          </button>
+                        `).join('')}
+                      </div>
+                    </div>
+                  </div>
+                ` : `
+                  <p class="text-xs text-ink/55 italic mt-5 pt-4 border-t border-cream-border">Réponds aux questions à gauche pour afficher ton profil dominant et les écoles recommandées.</p>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setRiasecAnswer(qid, val) {
+      state.riasecAnswers[qid] = val;
+      saveState();
+      renderMain();
+    }
+
+    function resetRiasec() {
+      state.riasecAnswers = {};
+      saveState();
+      showToast('Test RIASEC réinitialisé.', 'info');
+      renderMain();
+    }
+
+    // --- 5. OBJECTIFS SMART ---
+    function viewSmart() {
+      const filters = ['Tous', 'À faire', 'En cours', 'Terminé'];
+      const filtered = state.smartGoals.filter(g => state.smartFilter === 'Tous' || g.status === state.smartFilter);
+
+      return `
+        <div class="fade-in space-y-6">
+          <!-- Formulaire de création -->
+          <div class="bg-white rounded-2xl p-6 border border-cream-border shadow-card">
+            <h2 class="font-serif text-xl font-bold text-bordeaux mb-4">Créer un objectif SMART</h2>
+            <form onsubmit="addSmartGoal(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-6">
+                <input id="smart-title" type="text" required placeholder="Ex. Préparer le concours TAFEM avec 2 exercices par semaine" class="w-full px-4 py-2.5 rounded-xl border border-cream-border bg-cream/40 text-sm focus:outline-none focus:border-bordeaux" />
+              </div>
+              <div class="md:col-span-3">
+                <input id="smart-deadline" type="date" required class="w-full px-4 py-2.5 rounded-xl border border-cream-border bg-cream/40 text-sm focus:outline-none focus:border-bordeaux" />
+              </div>
+              <div class="md:col-span-3">
+                <button type="submit" class="w-full bg-bordeaux hover:bg-bordeaux-light text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-2">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Ajouter l’objectif</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Filtres par statut -->
+          <div class="flex flex-wrap gap-2">
+            ${filters.map(f => `
+              <button onclick="state.smartFilter='${f}'; renderMain();" class="px-4 py-2 rounded-full text-xs font-semibold border transition ${
+                state.smartFilter === f ? 'bg-forest text-white border-forest' : 'bg-white text-ink/75 border-cream-border hover:border-bordeaux'
+              }">${f}</button>
+            `).join('')}
+          </div>
+
+          <!-- Liste des objectifs -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${filtered.length === 0 ? `<p class="text-sm text-ink/55 italic py-6">Aucun objectif dans cette catégorie.</p>` : filtered.map(g => `
+              <div class="bg-white rounded-2xl p-5 border border-cream-border shadow-card space-y-4">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-semibold text-ink text-sm leading-snug">${escapeHtml(g.title)}</h3>
+                  <button onclick="deleteSmartGoal(${g.id})" class="text-ink/35 hover:text-bordeaux p-1 rounded-lg shrink-0" aria-label="Supprimer">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <label class="flex items-center gap-1.5 text-ink/65">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-gold-dark"></i>
+                    <span>Échéance :</span>
+                    <input type="date" value="${g.deadline}" onchange="updateSmartDeadline(${g.id}, this.value)" class="bg-cream/60 border border-cream-border rounded-lg px-2 py-1 text-xs focus:outline-none" />
+                  </label>
+                  <span class="font-bold px-2.5 py-0.5 rounded-full ${
+                    g.status === 'Terminé' ? 'bg-forest text-white' : g.status === 'En cours' ? 'bg-gold-soft text-gold-dark' : 'bg-cream text-ink/70'
+                  }">${g.status}</span>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between text-xs mb-1.5">
+                    <span class="text-ink/60 font-medium">Progression</span>
+                    <span class="font-bold text-bordeaux">${g.progress}%</span>
+                  </div>
+                  <input type="range" min="0" max="100" step="5" value="${g.progress}" class="cap-range" oninput="updateSmartProgress(${g.id}, this.value)" />
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function addSmartGoal(e) {
+      e.preventDefault();
+      const title = document.getElementById('smart-title').value.trim();
+      const deadline = document.getElementById('smart-deadline').value;
+      if (!title || !deadline) return;
+      state.smartGoals.unshift({ id: Date.now(), title, deadline, progress: 0, status: 'À faire' });
+      saveState();
+      showToast('Objectif SMART ajouté.');
+      renderMain();
+    }
+
+    function updateSmartProgress(id, val) {
+      const g = state.smartGoals.find(x => x.id === id);
+      if (!g) return;
+      g.progress = Number(val);
+      g.status = g.progress === 100 ? 'Terminé' : g.progress > 0 ? 'En cours' : 'À faire';
+      saveState();
+      renderMain();
+    }
+
+    function updateSmartDeadline(id, val) {
+      const g = state.smartGoals.find(x => x.id === id);
+      if (g) {
+        g.deadline = val;
+        saveState();
+        showToast('Échéance mise à jour.');
+      }
+    }
+
+    function deleteSmartGoal(id) {
+      state.smartGoals = state.smartGoals.filter(x => x.id !== id);
+      saveState();
+      renderMain();
+    }
+
+    // --- 6. PASSEPORT DE COMPÉTENCES ---
+    function viewPassport() {
+      const categories = ['Académiques', 'Numériques', 'Linguistiques', 'Soft skills'];
+      const levelLabels = ['', 'Débutant', 'Intermédiaire', 'Confirmé', 'Avancé', 'Expert'];
+      const badgesCount = state.skills.filter(s => s.badge).length;
+
+      return `
+        <div class="fade-in space-y-6">
+          <div class="bg-white rounded-2xl p-6 border border-cream-border shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-serif text-xl font-bold text-bordeaux">Mon passeport de compétences</h2>
+              <p class="text-xs sm:text-sm text-ink/65 mt-1">Ajuste ton niveau sur chaque compétence (de Débutant à Expert) et valide tes badges acquis.</p>
+            </div>
+            <div class="inline-flex items-center gap-2 bg-gold-soft border border-gold/30 text-gold-dark text-xs font-bold px-4 py-2 rounded-full shrink-0">
+              <i data-lucide="award" class="w-4 h-4"></i>
+              <span>${badgesCount} badge(s) validé(s)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            ${categories.map(cat => `
+              <div class="bg-white rounded-2xl p-6 border border-cream-border shadow-card space-y-4">
+                <h3 class="font-serif text-lg font-bold text-bordeaux border-b border-cream-border pb-2">${cat}</h3>
+                <div class="space-y-4">
+                  ${state.skills.filter(s => s.category === cat).map(s => `
+                    <div class="p-3.5 rounded-xl bg-cream/50 border border-cream-border space-y-2.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-sm font-semibold text-ink">${s.name}</span>
+                        <button onclick="toggleSkillBadge('${s.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-full border transition shrink-0 ${
+                          s.badge
+                            ? 'bg-forest text-white border-forest'
+                            : 'bg-white text-ink/60 border-cream-border hover:border-gold'
+                        }">${s.badge ? '✓ Badge validé' : '+ Valider badge'}</button>
+                      </div>
+                      <div class="flex items-center gap-3">
+                        <input type="range" min="1" max="5" value="${s.level}" class="cap-range flex-1" oninput="updateSkillLevel('${s.id}', this.value)" />
+                        <span class="text-xs font-bold text-bordeaux w-24 text-right">${levelLabels[s.level]}</span>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function updateSkillLevel(id, val) {
+      const s = state.skills.find(x => x.id === id);
+      if (s) {
+        s.level = Number(val);
+        saveState();
+        renderMain();
+      }
+    }
+
+    function toggleSkillBadge(id) {
+      const s = state.skills.find(x => x.id === id);
+      if (s) {
+        s.badge = !s.badge;
+        saveState();
+        showToast(s.badge ? `Badge « ${s.name} » validé !` : 'Badge retiré.');
+        renderMain();
+      }
+    }
+
+    // --- 7. ÉCOLES & FORMATIONS AU MAROC ---
+    function viewSchools() {
+      const domains = ['Tous', 'Commerce & Gestion', 'Ingénierie & Sciences', 'Santé', 'Architecture & Agronomie', 'Droit, Éducation & Social', 'Formation professionnelle'];
+      const types = ['Tous', 'Public', 'Privé'];
+      const bacs = ['Tous', 'Sciences Maths', 'Sciences Physiques', 'SVT', 'Sciences Éco & Gestion', 'Sciences & Tech', 'Lettres / Sciences Humaines'];
+
+      const f = state.filters;
+      const q = (f.search || '').trim().toLowerCase();
+      const cityQ = (f.city || '').trim().toLowerCase();
+
+      const filtered = SCHOOLS.filter(s => {
+        const matchQ = !q || s.sigle.toLowerCase().includes(q) || s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q) || s.careers.toLowerCase().includes(q);
+        const matchDomain = f.domain === 'Tous' || s.domain === f.domain;
+        const matchType = f.type === 'Tous' || s.type === f.type;
+        const matchBac = f.bac === 'Tous' || s.bacAccepted.includes('Toutes filières') || s.bacAccepted.includes(f.bac);
+        const matchCity = !cityQ || s.cities.toLowerCase().includes(cityQ);
+        return matchQ && matchDomain && matchType && matchBac && matchCity;
+      });
+
+      return `
+        <div class="fade-in space-y-6">
+          <!-- Filtres -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-cream-border shadow-card space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 class="font-serif text-xl font-bold text-bordeaux">Écoles &amp; Formations supérieures au Maroc</h2>
+                <p class="text-xs text-ink/60">Clique sur une carte pour ouvrir la fiche détaillée, ajouter aux favoris ou comparer.</p>
+              </div>
+              <span class="text-xs font-bold bg-bordeaux-soft text-bordeaux px-3 py-1.5 rounded-full self-start">${filtered.length} résultat(s)</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div class="sm:col-span-2 lg:col-span-2 relative">
+                <i data-lucide="search" class="w-4 h-4 text-ink/40 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" value="${escapeHtml(f.search)}" oninput="state.filters.search=this.value; renderMain();" placeholder="Rechercher : ENCG, EMI, médecine, IA..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-cream-border bg-cream/40 text-sm focus:outline-none focus:border-bordeaux" />
+              </div>
+
+              <select onchange="state.filters.domain=this.value; renderMain();" class="px-3 py-2.5 rounded-xl border border-cream-border bg-cream/40 text-sm focus:outline-none focus:border-bordeaux">
+                ${domains.map(d => `<option value="${d}" ${f.domain === d ? 'selected' : ''}>${d === 'Tous' ? 'Tous domaines' : d}</option>`).join('')}
+              </select>
+
+              <select onchange="state.filters.type=this.value; renderMain();" class="px-3 py-2.5 rounded-xl border border-cream-border bg-cream/40 text-sm focus:outline-none focus:border-bordeaux">
+                ${types.map(t => `<option value="${t}" ${f.type === t ? 'selected' : ''}>${t === 'Tous' ? 'Public & Privé' : t}</option>`).join('')}
+              </select>
+
+              <select onchange="state.filters.bac=this.value; renderMain();" class="px-3 py-2.5 rounded-xl border border-cream-border bg-cream/40 text-sm focus:outline-none focus:border-bordeaux">
+                ${bacs.map(b => `<option value="${b}" ${f.bac === b ? 'selected' : ''}>${b === 'Tous' ? 'Toutes filières bac' : b}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="relative flex-1 max-w-xs">
+                <i data-lucide="map-pin" class="w-4 h-4 text-ink/40 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" value="${escapeHtml(f.city)}" oninput="state.filters.city=this.value; renderMain();" placeholder="Filtrer par ville (ex. Rabat, Casa...)" class="w-full pl-10 pr-4 py-2 rounded-xl border border-cream-border bg-cream/40 text-xs focus:outline-none focus:border-bordeaux" />
+              </div>
+              <button onclick="resetSchoolFilters()" class="text-xs font-semibold text-bordeaux hover:underline self-start sm:self-center">Réinitialiser les filtres</button>
+            </div>
+          </div>
+
+          <!-- Grille des écoles -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${filtered.map(s => {
+              const isFav = state.favorites.includes(s.id);
+              const isComp = state.compareList.includes(s.id);
+              return `
+                <article class="bg-white rounded-2xl p-5 border ${isComp ? 'border-gold ring-1 ring-gold/40' : 'border-cream-border'} shadow-card flex flex-col justify-between hover:shadow-soft transition">
+                  <div>
+                    <div class="flex items-start justify-between gap-2 mb-2.5">
+                      <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${s.type === 'Public' ? 'bg-forest-soft text-forest' : 'bg-gold-soft text-gold-dark'}">${s.type}</span>
+                      <button onclick="toggleFavorite('${s.id}')" class="p-1.5 rounded-lg hover:bg-bordeaux-soft transition ${isFav ? 'text-bordeaux' : 'text-ink/35'}" title="Ajouter aux favoris">
+                        <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-bordeaux' : ''}"></i>
+                      </button>
+                    </div>
+                    <h3 onclick="openSchoolModal('${s.id}')" class="cursor-pointer font-serif text-xl font-bold text-bordeaux hover:underline">${s.sigle}</h3>
+                    <p class="text-xs font-medium text-ink/80 mt-0.5 mb-3">${s.name}</p>
+                    <div class="space-y-1.5 text-xs text-ink/70">
+                      <div class="flex items-start gap-1.5"><i data-lucide="layers" class="w-3.5 h-3.5 text-gold-dark shrink-0 mt-0.5"></i><span>${s.domain}</span></div>
+                      <div class="flex items-start gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-forest shrink-0 mt-0.5"></i><span>${s.duration}</span></div>
+                      <div class="flex items-start gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-bordeaux shrink-0 mt-0.5"></i><span class="line-clamp-2">${s.cities}</span></div>
+                    </div>
+                  </div>
+                  <div class="mt-4 pt-3 border-t border-cream-border flex items-center justify-between gap-2">
+                    <button onclick="openSchoolModal('${s.id}')" class="text-xs font-semibold text-bordeaux hover:underline">Fiche détaillée</button>
+                    <button onclick="toggleCompare('${s.id}')" class="text-xs font-semibold px-3 py-1.5 rounded-lg transition shrink-0 ${
+                      isComp ? 'bg-gold-dark text-white' : 'bg-cream hover:bg-bordeaux hover:text-white text-bordeaux border border-cream-border'
+                    }">${isComp ? '✓ Comparé' : '+ Comparer'}</button>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+          ${filtered.length === 0 ? `<div class="text-center py-12 text-sm text-ink/60 bg-white rounded-2xl border border-cream-border">Aucune école ne correspond à ta recherche.</div>` : ''}
+        </div>
+      `;
+    }
+
+    function resetSchoolFilters() {
+      state.filters = { search: '', domain: 'Tous', type: 'Tous', bac: 'Tous', city: '' };
+      renderMain();
+    }
+
+    function toggleFavorite(id) {
+      const idx = state.favorites.indexOf(id);
+      if (idx > -1) {
+        state.favorites.splice(idx, 1);
+        showToast('École retirée des favoris.', 'info');
+      } else {
+        state.favorites.push(id);
+        showToast('École ajoutée aux favoris !');
+      }
+      saveState();
+      renderMain();
+      if (!document.getElementById('school-modal').classList.contains('hidden')) {
+        openSchoolModal(id);
+      }
+    }
+
+    function toggleCompare(id) {
+      const idx = state.compareList.indexOf(id);
+      if (idx > -1) {
+        state.compareList.splice(idx, 1);
+        showToast('École retirée du comparateur.', 'info');
+      } else {
+        if (state.compareList.length >= 3) {
+          showToast('Le comparateur accepte jusqu’à 3 écoles simultanément.', 'warning');
+          return;
+        }
+        state.compareList.push(id);
+        showToast('École ajoutée au comparateur !');
+      }
+      saveState();
+      renderMain();
+      if (!document.getElementById('school-modal').classList.contains('hidden')) {
+        openSchoolModal(id);
+      }
+    }
+
+    function openSchoolModal(id) {
+      const s = SCHOOLS.find(x => x.id === id);
+      if (!s) return;
+      const isFav = state.favorites.includes(s.id);
+      const isComp = state.compareList.includes(s.id);
+      const modal = document.getElementById('school-modal');
+      const content = document.getElementById('school-modal-content');
+
+      content.innerHTML = `
+        <div class="bg-bordeaux text-white p-6 rounded-t-3xl flex items-start justify-between gap-4">
+          <div>
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-white/15 text-gold-light px-2.5 py-0.5 rounded-full mb-2">${s.domain} &bull; ${s.type}</span>
+            <h3 class="font-serif text-2xl font-bold">${s.sigle}</h3>
+            <p class="text-sm text-white/85 mt-0.5">${s.name}</p>
+          </div>
+          <button onclick="closeSchoolModal()" class="p-2 rounded-xl hover:bg-white/15 text-white shrink-0" aria-label="Fermer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="p-6 space-y-4 text-sm">
+          <p class="text-ink/85 leading-relaxed">${s.description}</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-cream border border-cream-border">
+              <div class="font-bold text-bordeaux uppercase mb-1">Diplôme &amp; Durée</div>
+              <div>${s.duration}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-cream border border-cream-border">
+              <div class="font-bold text-forest uppercase mb-1">Frais / Coût</div>
+              <div>${s.cost}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-cream border border-cream-border sm:col-span-2">
+              <div class="font-bold text-bordeaux uppercase mb-1">Conditions d’accès</div>
+              <div>${s.access}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-cream border border-cream-border sm:col-span-2">
+              <div class="font-bold text-gold-dark uppercase mb-1">Filières du bac recommandées</div>
+              <div class="flex flex-wrap gap-1.5 mt-1">
+                ${s.bacAccepted.map(b => `<span class="bg-white border border-cream-border px-2.5 py-0.5 rounded-full font-medium">${b}</span>`).join('')}
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-cream border border-cream-border sm:col-span-2">
+              <div class="font-bold text-bordeaux uppercase mb-1">Villes / Campus</div>
+              <div>${s.cities}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-forest-soft border border-forest/15 sm:col-span-2">
+              <div class="font-bold text-forest uppercase mb-1">Débouchés clés</div>
+              <div>${s.careers}</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-cream-border">
+            <button onclick="toggleFavorite('${s.id}')" class="px-4 py-2.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
+              isFav ? 'bg-bordeaux-soft text-bordeaux border-bordeaux/30' : 'bg-white text-ink border-cream-border hover:border-bordeaux'
+            }">
+              <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-bordeaux' : ''}"></i>
+              <span>${isFav ? 'Dans mes favoris' : 'Ajouter aux favoris'}</span>
+            </button>
+            <button onclick="toggleCompare('${s.id}')" class="px-4 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${
+              isComp ? 'bg-gold-dark text-white' : 'bg-forest hover:bg-forest-light text-white'
+            }">
+              <i data-lucide="columns-3" class="w-4 h-4"></i>
+              <span>${isComp ? 'Retirer du comparateur' : 'Ajouter au comparateur'}</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeSchoolModal() {
+      const modal = document.getElementById('school-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Fermer la modale au clic extérieur
+    document.getElementById('school-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'school-modal') closeSchoolModal();
+    });
+
+    // --- 8. COMPARATEUR D'ÉCOLES ---
+    function viewComparator() {
+      const items = state.compareList.map(id => SCHOOLS.find(s => s.id === id)).filter(Boolean);
+
+      return `
+        <div class="fade-in space-y-6">
+          <div class="bg-white rounded-2xl p-6 border border-cream-border shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-serif text-xl font-bold text-bordeaux">Comparateur d’écoles (${items.length}/3)</h2>
+              <p class="text-xs sm:text-sm text-ink/65 mt-1">Compare jusqu’à 3 formations côte à côte pour prendre une décision éclairée.</p>
+            </div>
+            <button onclick="navigateTo('schools')" class="bg-forest hover:bg-forest-light text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Choisir des écoles</span>
+            </button>
+          </div>
+
+          ${items.length === 0 ? `
+            <div class="bg-white rounded-2xl p-10 text-center border border-cream-border shadow-card">
+              <p class="text-sm text-ink/65 mb-4">Tu n’as encore sélectionné aucune école à comparer.</p>
+              <button onclick="navigateTo('schools')" class="bg-bordeaux hover:bg-bordeaux-light text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition">Parcourir le catalogue</button>
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl border border-cream-border shadow-card overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[680px]">
+                  <thead>
+                    <tr class="bg-cream/80 border-b border-cream-border">
+                      <th class="p-4 font-bold uppercase tracking-wider text-xs text-ink/60 w-44">Critère</th>
+                      ${items.map(s => `
+                        <th class="p-4 align-top">
+                          <div class="flex items-start justify-between gap-2">
+                            <div>
+                              <div class="font-serif text-lg font-bold text-bordeaux">${s.sigle}</div>
+                              <div class="text-xs font-normal text-ink/65 mt-0.5">${s.name}</div>
+                            </div>
+                            <button onclick="toggleCompare('${s.id}')" class="p-1.5 rounded-lg hover:bg-bordeaux-soft text-ink/40 hover:text-bordeaux shrink-0" title="Retirer">
+                              <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                          </div>
+                        </th>
+                      `).join('')}
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-cream-border">
+                    <tr>
+                      <td class="p-4 font-semibold text-bordeaux bg-cream/30">Domaine</td>
+                      ${items.map(s => `<td class="p-4 font-medium">${s.domain}</td>`).join('')}
+                    </tr>
+                    <tr>
+                      <td class="p-4 font-semibold text-bordeaux bg-cream/30">Type</td>
+                      ${items.map(s => `<td class="p-4"><span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${s.type === 'Public' ? 'bg-forest-soft text-forest' : 'bg-gold-soft text-gold-dark'}">${s.type}</span></td>`).join('')}
+                    </tr>
+                    <tr>
+                      <td class="p-4 font-semibold text-bordeaux bg-cream/30">Durée d’études</td>
+                      ${items.map(s => `<td class="p-4 font-semibold text-forest">${s.duration}</td>`).join('')}
+                    </tr>
+                    <tr>
+                      <td class="p-4 font-semibold text-bordeaux bg-cream/30">Mode d’accès / Concours</td>
+                      ${items.map(s => `<td class="p-4">${s.access}</td>`).join('')}
+                    </tr>
+                    <tr>
+                      <td class="p-4 font-semibold text-bordeaux bg-cream/30">Filières de bac</td>
+                      ${items.map(s => `<td class="p-4">${s.bacAccepted.join(', ')}</td>`).join('')}
+                    </tr>
+                    <tr>
+                      <td class="p-4 font-semibold text-bordeaux bg-cream/30">Villes / Campus</td>
+                      ${items.map(s => `<td class="p-4">${s.cities}</td>`).join('')}
+                    </tr>
+                    <tr>
+                      <td class="p-4 font-semibold text-bordeaux bg-cream/30">Coût</td>
+                      ${items.map(s => `<td class="p-4">${s.cost}</td>`).join('')}
+                    </tr>
+                    <tr>
+                      <td class="p-4 font-semibold text-bordeaux bg-cream/30">Débouchés clés</td>
+                      ${items.map(s => `<td class="p-4">${s.careers}</td>`).join('')}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // Initialisation au chargement
+    window.addEventListener('DOMContentLoaded', () => {
+      updateChrome();
+      renderSidebar();
+      renderMain();
+    });
+  </script>
+</body>
+</html>
